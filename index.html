@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><meta name="resident" content="大肥鱼"><title>大肥鱼的小窝 · 日光客厅</title>
+<style>
+body{margin:0;background:#dfc9ac;color:white;font:15px system-ui}
+#room,canvas{display:block;width:100%;height:100dvh;touch-action:none}
+aside,footer,nav{position:fixed;background:#153737db;border:1px solid #ffffff42;border-radius:20px;padding:13px 18px;backdrop-filter:blur(12px)}
+aside{top:20px;left:20px;pointer-events:none}strong{font-size:18px}small{display:block;color:#bde7db;margin-top:4px;font-size:14px}
+footer,nav{left:50%;transform:translateX(-50%);white-space:nowrap}
+footer{bottom:13px;font-size:12px;pointer-events:none;padding:6px 14px}
+nav{bottom:54px;padding:6px;display:flex;gap:5px;max-width:94vw;flex-wrap:wrap;justify-content:center;width:max-content}
+button{border:0;border-radius:14px;padding:10px;background:#fff3d8;color:#244741;font:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#9de2cd}
+kbd{font:600 12px system-ui;opacity:.65;margin-left:6px}
+@media(max-width:620px){footer{font-size:10px}button{font-size:13px;padding:8px}kbd{display:none}}
+details{position:fixed;right:20px;top:20px;background:#153737ed;border-radius:17px;padding:12px 16px;max-height:70vh;overflow:auto;max-width:min(320px,85vw)}
+summary{cursor:pointer;font-weight:600}
+details section{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+details p{margin:14px 0 7px;color:#bde7db;font-size:13px}
+details button{font-size:14px;padding:9px 6px;border-radius:10px}
+details small{font-size:11px;line-height:1.6;margin-top:14px;color:#d5e0d7}
+button:disabled{opacity:.5}
+@media(max-width:620px){footer{white-space:normal;width:88%;text-align:center}nav{bottom:68px}details{top:12px;right:10px}aside{left:10px;top:12px}}
+#speech,#dialogue-notice,#say{position:fixed;left:50%;z-index:4;box-shadow:0 6px 25px #152d3526}
+#speech{transform:translate(-50%,-100%);background:#fffdf6;color:#173c3d;padding:12px 18px;border-radius:20px;max-width:min(350px,85vw);width:max-content;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:16px;pointer-events:none}
+#speech span{display:block;max-height:26dvh;overflow:hidden}
+#speech:not(.docked)::after{content:"";position:absolute;top:100%;left:50%;transform:translate(-50%,-1px);border:9px solid transparent;border-top-color:#fffdf6}
+#speech.docked::before{content:"大肥鱼 · ";color:#39786f}
+#say,#dialogue-notice{transform:translateX(-50%);bottom:66px;background:#153737f5;border-radius:18px;padding:9px}
+#say:not([hidden]){display:flex;gap:7px;width:min(560px,94vw)}
+#say input[name=text]{min-width:0;flex:1;border:0;border-radius:12px;padding:10px;font:16px system-ui;color:#173c3d}
+#say input:focus{outline:2px solid #9de2cd}
+#dialogue-notice{bottom:150px;max-width:85vw;width:max-content;padding:9px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.typing nav,.typing details,.typing footer{display:none}
+#talk{background:#a7e6d0}
+.snap{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
+.snap input{accent-color:#77d5af}
+@media(max-width:560px){#say:not([hidden]){flex-wrap:wrap}#say input[name=text]{flex-basis:100%}}
+#invite,#feed,#drop-ball{background:#f2bc71}
+.inviting nav button:not(#invite){display:none}
+#choose,#card-ui header,#card-ui .commands{background:#102f36f2;color:#fff4db;border:1px solid #e7d1a744;box-shadow:0 9px 32px #081a2330;border-radius:20px}
+#choose{width:min(390px,90vw);padding:22px}
+#choose::backdrop{background:#0c263256;backdrop-filter:blur(3px)}
+#choose header,#card-ui header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#choose h2,#card-ui h2{margin:0;font-size:18px;letter-spacing:1px}
+#choose [data-mode]{text-align:left;width:100%;margin-top:14px;padding:16px;font-weight:600;font-size:17px}
+#choose [data-mode] small{font-size:13px;color:#446061;font-weight:400;line-height:1.55}
+#choose .exit,#card-ui .exit{color:#fff6da;background:#ffffff18}
+.card-mode aside,.card-mode nav,.card-mode details,.card-mode footer,.card-mode #speech,.card-mode #dialogue-notice{display:none}
+#card-ui{position:fixed;inset:0;pointer-events:none}
+#card-ui button{pointer-events:auto}
+#card-ui header,#card-ui .commands{position:fixed;padding:9px 14px;max-width:96vw;backdrop-filter:blur(10px)}
+#card-ui header{left:14px;top:14px;flex-wrap:wrap}
+.balance{color:#b2e4d9;font-size:14px}
+#card-ui .commands{bottom:18px;left:50%;transform:translateX(-50%);text-align:center;width:max-content}
+#card-ui .hint{font-size:15px;line-height:1.6}
+.moves:not(:empty){display:flex;justify-content:center;gap:7px;margin-top:7px;flex-wrap:wrap}
+.moves button{min-width:72px;padding:9px 14px}
+.moves [data-move=all]{background:#edb06a}
+.moves [data-move=fold]{background:#ffffff22;color:white}
+@media(max-width:580px){#card-ui header{left:2vw;right:2vw;top:8px;gap:4px}.moves button{min-width:0;padding:8px}.balance{font-size:12px}#card-ui h2{font-size:15px}}
+#clock{margin-left:9px;font-size:12px;color:#f5dfb3}
+#chess:not([hidden]){display:flex;gap:10px;align-items:center;position:fixed;top:10px;right:14px;background:#173e39ed;padding:7px 10px 7px 16px;border-radius:20px}
+#chess strong{font-size:14px}
+#chess button{padding:8px 12px}
+.chess-mode nav,.chess-mode footer,.chess-mode details,.chess-mode aside,.chess-mode #speech,.chess-mode #dialogue-notice{display:none}
+.chess-mode canvas{cursor:crosshair}
+@media(max-width:560px){#chess:not([hidden]){left:6px;right:6px;justify-content:space-between}#chess strong{font-size:12px}#chess button{flex-shrink:0}}
+.scene-only #menu p:nth-of-type(-n+2),.scene-only #menu section:nth-of-type(-n+2),.scene-only nav:not(:has(button:not([hidden]))){display:none}
+</style>
+<main id="room"></main><aside><strong>日光客厅</strong><span id="clock"></span><small id="status" aria-live="polite">正在加载大肥鱼…</small></aside>
+<nav aria-label="与大肥鱼互动">
+<button data-key="E">打招呼<kbd>E</kbd></button><button data-key="F">摸摸头<kbd>F</kbd></button>
+<button data-key="G">逗一逗<kbd>G</kbd></button><button data-key="H">跳个舞<kbd>H</kbd></button>
+<button data-key="C">来这里<kbd>C</kbd></button><button data-key="T">跟着我<kbd>T</kbd></button>
+<button id="talk" hidden>说话<kbd>Enter</kbd></button><button id="ball">拿皮球<kbd>Q</kbd></button><button id="drop-ball" hidden>放下球<kbd>X</kbd></button><button id="feed" hidden>喂一口</button><button id="invite" hidden></button></nav>
+<section id="chess" hidden><strong aria-live="polite"></strong><button class="restart">重开</button><button class="exit">离桌</button></section>
+<dialog id="choose" aria-labelledby="game-title">
+<header><h2 id="game-title">邀请大肥鱼玩牌</h2><button class="exit">取消</button></header>
+<button data-mode="turtle">抓龟<small>轮流抽对方的牌，同点数自动配对。最后拿着鬼牌的人输。</small></button>
+<button data-mode="stud">双人梭哈<small>一暗四明，每人 100 枚虚拟筹码。每轮可看牌、跟注、加注、梭哈或弃牌。</small></button>
+</dialog>
+<section id="card-ui" hidden>
+<header><h2></h2><span class="balance"></span><button class="exit">离桌</button></header>
+<div class="commands"><div class="hint" aria-live="polite"></div><div class="moves"></div></div>
+</section>
+<details id="menu"><summary>小窝活动</summary>
+<p>一起走过去 · 拖动或按 WASD取消引导</p>
+<section><button data-place="mat">坐垫休息</button><button data-place="sofa">坐沙发</button><button data-place="bed">睡个觉</button>
+<button data-place="meal">吃饭喝水</button><button data-place="yard">逛小院</button><button data-place="swing">荡秋千</button></section>
+<p>靠近后试试表情</p>
+<section><button data-mood="B">脸红 B</button><button data-mood="N">眯眼 N</button><button data-mood="K">生气 K</button><button data-mood="L">喜欢 L</button></section>
+<p>自己走过去</p><section><button data-go="inside">回客厅</button><button data-go="outside">去院子</button><button data-go="stop">停下</button><button data-go="gomoku">去五子棋桌</button><button data-go="cards">去扑克牌桌</button></section>
+<small><span id="credit">场景模式 · 暂无角色</span></small></details>
+<div id="speech" role="status" hidden><span></span></div>
+<div id="dialogue-notice" role="status" hidden></div>
+<form id="say" hidden autocomplete="off">
+<input name="text" maxlength="300" required placeholder="和大肥鱼说点什么…" aria-label="对大肥鱼说话">
+<label class="snap"><input type="checkbox" name="snapshot">附角色视角</label>
+<button type="submit">发送</button><button type="button" aria-label="取消输入">取消</button>
+</form>
+<footer>WASD 移动　·　拖动环顾　·　Shift 快走　·　R 看向大肥鱼　·　Q 拿球 / 投球</footer>
+<script type="module" src="./app.js"></script></html>

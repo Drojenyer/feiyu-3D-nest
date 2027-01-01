@@ -1,0 +1,32 @@
+import {runBrowser} from "./browser.mjs";
+import assert from "node:assert/strict";
+await runBrowser(async(page,url)=>{
+  const errors=[];
+  page.on("pageerror",e=>errors.push(String(e)));
+  page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text())});
+  await page.setViewportSize({width:1280,height:820});
+  await page.goto(url);
+  await page.waitForSelector("canvas[data-style=daylight][data-resident]");
+  await page.waitForTimeout(700);
+  await page.click("summary");
+  await page.click('[data-place="swing"]');
+  const stats=await page.evaluate(async()=>{
+    const marks=[];
+    do {marks.push(await new Promise(requestAnimationFrame))}while(marks.at(-1)-marks[0]<8500);
+    const gaps=marks.slice(1).map((v,i)=>v-marks[i]).sort((a,b)=>a-b);
+    const canvas=document.querySelector("canvas");
+    return {fps:Math.round(1000*gaps.length/(marks.at(-1)-marks[0])),p95ms:gaps[Math.floor(.95*gaps.length)],width:canvas.width,height:canvas.height};
+  });
+  console.log(stats);
+  assert.equal(stats.width,1280);
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("荡秋千"),null,{timeout:30000});
+  await page.waitForTimeout(1800);
+  assert.equal(await page.locator("aside strong").textContent(),"花树小院");
+  await page.screenshot({path:"previews/daylight-outdoors.jpg",quality:94});
+  await page.keyboard.press("c");
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("你好"));
+  await page.goto(url+"/?style=classic");
+  await page.waitForSelector("canvas[data-furniture=blender][data-resident]");
+  assert.equal(await page.locator("#room canvas").getAttribute("data-style"),null);
+  assert.deepEqual(errors,[]);
+});

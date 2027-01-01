@@ -1,0 +1,24 @@
+{
+  "name": "feiyu-3d-nest",
+  "version": "1.0.0",
+  "description": "Three.js 第一人称互动小窝，包含角色日常、庭院、桌游和本地对话 API。",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "preview": "node server/preview.mjs",
+    "test": "node tests/lounge-test.mjs && node tests/life-test.mjs --daylight && node tests/ball-test.mjs --daylight && node tests/dialogue-test.mjs --server-only && node tests/table-test.mjs && node tests/play-test.mjs",
+    "build:public": "node tools/build.mjs --public",
+    "test:local": "node tests/lounge-test.mjs && node tests/life-test.mjs && node tests/life-test.mjs --daylight && node tests/rig-check.mjs && node tests/ball-test.mjs && node tests/ball-test.mjs --daylight && node tests/smoke.mjs && node tests/fetch-test.mjs && node tests/hands-preview.mjs && node tests/dialogue-test.mjs && node tests/table-test.mjs && node tests/play-test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "three": "0.183.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.64.1"
+  }
+}

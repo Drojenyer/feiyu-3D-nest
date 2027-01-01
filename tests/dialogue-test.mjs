@@ -1,0 +1,80 @@
+import {runBrowser} from "./browser.mjs";
+import {serve} from "../server/serve.mjs";
+import {mkdtemp,writeFile,readdir,rm} from "node:fs/promises";
+import {join} from "node:path";
+import {tmpdir} from "node:os";
+import assert from "node:assert/strict";
+import {setTimeout as wait} from "node:timers/promises";
+const json=data=>({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+const dir=await mkdtemp(join(tmpdir(),"feiyu-inbox-"));
+const site=await serve(0,dir);
+try{
+  const endpoint=site.url+"/api/character";
+  for(const invalid of [{},{action:"fake"},{text:" "},{durationMs:0,expression:"sad"},{expression:"toString"}])
+    assert.equal((await fetch(endpoint,json(invalid))).status,400);
+  assert.equal((await fetch(endpoint,{method:"POST",body:"bad"})).status,415);
+  assert.equal((await fetch(endpoint,json({text:"a".repeat(18000)}))).status,413);
+  const foreign=json({text:"blocked"});foreign.headers.Origin="https://example.org";
+  assert.equal((await fetch(endpoint,foreign)).status,403);
+  await writeFile(join(dir,"inbox","1.json"),"\ufeff"+JSON.stringify({text:"文件消息",expression:"wink"}));
+  await writeFile(join(dir,"inbox","2.json"),"{");
+  for(let n=0;n<30;n++){
+    if((await readdir(join(dir,"rejected"))).length===2)break;
+    await wait(100);
+  }
+  assert.equal((await readdir(join(dir,"processed"))).length,1);
+  assert.equal((await readdir(join(dir,"rejected"))).length,2);
+  const stream=await fetch(endpoint+"/stream",{signal:AbortSignal.timeout(4000)});
+  const reader=stream.body.pipeThrough(new TextDecoderStream()).getReader();
+  let replay="";
+  while(!replay.includes("event: ready"))replay+=(await reader.read()).value;
+  assert.match(replay,/文件消息/);
+  await reader.cancel();
+}finally{
+  await site.close();
+  await rm(dir,{recursive:true,force:true});
+}
+console.log("JSON validation, file ingestion, rejection and offline replay passed");
+if(!process.argv.includes("--server-only"))await runBrowser(async(page,url)=>{
+  const errors=[];
+  page.on("pageerror",e=>{errors.push(String(e));console.error(e)});
+  const response=await fetch(url+"/api/character",json({text:"要一起去院子里玩吗？",expression:"love",action:"wave",durationMs:2500}));
+  assert.equal(response.status,202);
+  await page.goto(url);
+  const bubble=page.locator("#speech");
+  await bubble.waitFor({state:"visible",timeout:25000});
+  assert.equal(await bubble.innerText(),"要一起去院子里玩吗？");
+  assert.equal((await (await fetch(url+"/api/health")).json()).clients,1);
+  await page.waitForTimeout(500);
+  if(process.env.SCREENSHOT)await page.screenshot({path:"previews/dialogue.jpg",quality:95});
+  const stream=await fetch(url+"/api/messages/stream",{signal:AbortSignal.timeout(12000)});
+  const reader=stream.body.pipeThrough(new TextDecoderStream()).getReader();
+  await page.keyboard.press("Enter");
+  const input=page.getByRole("textbox");
+  await input.waitFor({state:"visible",timeout:3000});
+  await page.keyboard.type("wasdqf");
+  await page.keyboard.press("Escape");
+  assert(await input.isHidden());
+  await page.keyboard.press("Enter");
+  assert(await input.isVisible());
+  assert.equal(await page.locator("#room canvas").getAttribute("data-ball"),"floor");
+  await input.fill("好的，我们走吧！");
+  await page.keyboard.press("Enter");
+  await input.waitFor({state:"hidden",timeout:3000});
+  let data="";
+  while(!data.includes("好的，我们走吧！"))data+=(await reader.read()).value;
+  await reader.cancel();
+  const {messages,next}=await (await fetch(url+"/api/messages")).json();
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].text,"好的，我们走吧！");
+  assert.equal(messages[0].location,"room");
+  assert.equal((await (await fetch(url+"/api/messages?after="+next)).json()).messages.length,0);
+  const posted=await (await fetch(url+"/api/character",json({text:"<b>走吧</b>",action:"nod",expression:"smile",replyTo:next,durationMs:1100}))).json();
+  assert.equal(posted.listeners,1);
+  await page.waitForFunction(()=>document.querySelector("#speech").textContent==="<b>走吧</b>");
+  assert.equal(await bubble.locator("b").count(),0);
+  await bubble.waitFor({state:"hidden"});
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("散步"));
+  assert.deepEqual(errors,[]);
+  console.log("Browser speech, keyboard isolation, outbound SSE, polling, safe rendering and autonomous walking passed");
+});

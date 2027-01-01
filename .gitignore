@@ -1,0 +1,14 @@
+/node_modules/
+/dist/
+/dist-public/
+/runtime/
+/local-character/
+/feiyu.glb
+/previews/
+/assets/daylight/bounce.png
+__pycache__/
+*.blend1
+*.log
+.DS_Store
+.env
+.env.*
